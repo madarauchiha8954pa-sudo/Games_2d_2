@@ -7,6 +7,7 @@ import { renderPlatform } from "./platform.js";
 import { Cargo } from "./cargo.js";
 import { Inclinometer } from "./inclinometer.js";
 import { buildSwitchbackTerrain } from "./terrain.js";
+import { levels } from "./levels.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -19,6 +20,8 @@ const inclinometer = new Inclinometer();
 player.down = false;
 player.carryPressed = false;
 let previousTime = performance.now();
+const levelDestination = levels[1].destination;
+let levelComplete = false;
 
 function resize() {
   renderer.resize();
@@ -36,6 +39,14 @@ function update(dt) {
   if (input.consume("ArrowUp")) inclinometer.shift(1);
   if (input.consume("ArrowDown")) inclinometer.shift(-1);
   inclinometer.update(dt, cargo);
+  if (!levelComplete
+    && cargo.position.x + cargo.width > levelDestination.x
+    && cargo.position.x < levelDestination.x + levelDestination.width
+    && cargo.position.y + cargo.height > levelDestination.y
+    && cargo.position.y < levelDestination.y + levelDestination.height) {
+    levelComplete = true;
+    GameState.completedLevels.add(1);
+  }
 }
 
 function render() {
@@ -46,6 +57,12 @@ function render() {
   player.render(ctx);
   cargo.render(ctx);
   inclinometer.render(ctx, cargo);
+  ctx.fillStyle = "rgba(17, 63, 42, .92)";
+  ctx.fillRect(levelDestination.x, levelDestination.y, levelDestination.width, levelDestination.height);
+  ctx.fillStyle = "#fff5bd";
+  ctx.font = "700 16px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(levelComplete ? "LEVEL 1 COMPLETE" : "DESTINATION", levelDestination.x + levelDestination.width / 2, levelDestination.y - 10);
   ctx.fillStyle = "#dfffc8";
   ctx.font = "700 48px system-ui";
   ctx.textAlign = "center";
