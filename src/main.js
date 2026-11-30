@@ -6,7 +6,7 @@ import { Player } from "./player.js";
 import { renderPlatform } from "./platform.js";
 import { Cargo } from "./cargo.js";
 import { Inclinometer } from "./inclinometer.js";
-import { buildSwitchbackTerrain } from "./terrain.js";
+import { buildSwitchbackTerrain, level2Platforms } from "./terrain.js";
 import { levels } from "./levels.js";
 import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
@@ -40,6 +40,11 @@ function update(dt) {
     if (selected && (selected === 1 || GameState.completedLevels.has(1))) {
       GameState.mode = "playing";
       GameState.level = selected;
+      foundations.splice(
+        0,
+        foundations.length,
+        ...(selected === 2 ? level2Platforms : buildSwitchbackTerrain())
+      );
     }
   }
   if (input.consume("Escape")) GameState.paused = !GameState.paused;
