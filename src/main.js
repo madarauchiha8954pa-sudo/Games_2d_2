@@ -12,6 +12,7 @@ import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
 import { Menu } from "./menu.js";
 import { UnstableTiles } from "./unstableTiles.js";
+import { Predator } from "./predator.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -29,6 +30,10 @@ let levelComplete = false;
 const tutorial = new Tutorial();
 const particles = new ParticleSystem();
 const menu = new Menu();
+const predators = [
+  new Predator(520, 408),
+  new Predator(990, 268),
+];
 const unstableTiles = new UnstableTiles([
   { x: 250, y: 520, width: 80, height: 14 },
   { x: 470, y: 450, width: 90, height: 14 },
@@ -57,6 +62,7 @@ function update(dt) {
           { x: 470, y: 450, width: 90, height: 14 },
           { x: 680, y: 380, width: 110, height: 14 },
         ]);
+        predators.forEach((predator) => predator.reset());
       }
     }
   }
@@ -72,6 +78,9 @@ function update(dt) {
   player.update(dt, input, activePlatforms);
   player.down = input.down("KeyE");
   player.carryPressed = input.consume("KeyE");
+  if (GameState.level === 2) {
+    for (const predator of predators) predator.update(dt, player, activePlatforms);
+  }
   cargo.update(dt, player, activePlatforms);
   if (input.consume("BracketRight")) inclinometer.switchNode(1);
   if (input.consume("BracketLeft")) inclinometer.switchNode(-1);
@@ -100,6 +109,7 @@ function render() {
   environment.render(ctx);
   foundations.forEach((platform) => renderPlatform(ctx, platform));
   if (GameState.level === 2) unstableTiles.render(ctx);
+  if (GameState.level === 2) predators.forEach((predator) => predator.render(ctx, GameState.time));
   player.render(ctx);
   cargo.render(ctx);
   tutorial.render(ctx);
