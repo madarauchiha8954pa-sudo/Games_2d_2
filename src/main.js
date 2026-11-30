@@ -5,6 +5,7 @@ import { JungleEnvironment } from "./environment.js";
 import { Player } from "./player.js";
 import { renderPlatform } from "./platform.js";
 import { Cargo } from "./cargo.js";
+import { Inclinometer } from "./inclinometer.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -13,6 +14,7 @@ const environment = new JungleEnvironment();
 const player = new Player();
 const foundations = [{ x: 0, y: 590, width: 1280, height: 130 }];
 const cargo = new Cargo();
+const inclinometer = new Inclinometer();
 player.down = false;
 player.carryPressed = false;
 let previousTime = performance.now();
@@ -28,6 +30,11 @@ function update(dt) {
   player.down = input.down("KeyE");
   player.carryPressed = input.consume("KeyE");
   cargo.update(dt, player, foundations);
+  if (input.consume("BracketRight")) inclinometer.switchNode(1);
+  if (input.consume("BracketLeft")) inclinometer.switchNode(-1);
+  if (input.consume("ArrowUp")) inclinometer.shift(1);
+  if (input.consume("ArrowDown")) inclinometer.shift(-1);
+  inclinometer.update(dt, cargo);
 }
 
 function render() {
@@ -37,6 +44,7 @@ function render() {
   foundations.forEach((platform) => renderPlatform(ctx, platform));
   player.render(ctx);
   cargo.render(ctx);
+  inclinometer.render(ctx, cargo);
   ctx.fillStyle = "#dfffc8";
   ctx.font = "700 48px system-ui";
   ctx.textAlign = "center";
