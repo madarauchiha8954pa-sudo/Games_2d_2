@@ -61,6 +61,14 @@ function update(dt) {
     if (selected && (selected === 1 || GameState.completedLevels.has(1))) {
       GameState.mode = "playing";
       GameState.level = selected;
+      levelComplete = false;
+      failed = false;
+      gameOverReason = "";
+      cargo.stability = 1;
+      cargo.failed = false;
+      cargo.carried = false;
+      cargo.angle = 0;
+      cargo.angularVelocity = 0;
       foundations.splice(
         0,
         foundations.length,
