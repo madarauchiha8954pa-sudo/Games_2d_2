@@ -16,6 +16,12 @@ export class Hud {
     ctx.fillStyle = "#dfffc8";
     ctx.fillText(`CARGO ${Math.round(cargo.stability * 100)}%`, 310, 674);
     ctx.fillText(`NODE ${inclinometer.activeNode + 1}`, 388, 674);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(
+      inclinometer.states.map((state) => ["LOW", "MID", "HIGH"][state]).join(" / "),
+      36,
+      690
+    );
 
     if (level === 2) {
       ctx.fillStyle = "rgba(5, 24, 17, .88)";
