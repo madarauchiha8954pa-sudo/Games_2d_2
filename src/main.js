@@ -12,6 +12,7 @@ import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
 import { Menu } from "./menu.js";
 import { Hud } from "./hud.js";
+import { AudioSystem } from "./audio.js";
 import { UnstableTiles } from "./unstableTiles.js";
 import { Predator } from "./predator.js";
 
@@ -34,6 +35,7 @@ const tutorial = new Tutorial();
 const particles = new ParticleSystem();
 const menu = new Menu();
 const hud = new Hud();
+const audio = new AudioSystem();
 const predators = [
   new Predator(520, 408),
   new Predator(990, 268),
@@ -50,6 +52,8 @@ function resize() {
 
 function update(dt) {
   GameState.time += dt;
+  if (input.keys.size > 0) audio.unlock();
+  if (input.consume("KeyM")) audio.toggle();
   if (GameState.mode === "menu") {
     const selected = menu.handle(input);
     if (selected && (selected === 1 || GameState.completedLevels.has(1))) {
@@ -132,10 +136,22 @@ function update(dt) {
     gameOverReason = "Lost to the jungle floor";
   }
   cargo.update(dt, player, activePlatforms);
-  if (input.consume("BracketRight")) inclinometer.switchNode(1);
-  if (input.consume("BracketLeft")) inclinometer.switchNode(-1);
-  if (input.consume("ArrowUp")) inclinometer.shift(1);
-  if (input.consume("ArrowDown")) inclinometer.shift(-1);
+  if (input.consume("BracketRight")) {
+    inclinometer.switchNode(1);
+    audio.tone(420, .07, .03, "triangle");
+  }
+  if (input.consume("BracketLeft")) {
+    inclinometer.switchNode(-1);
+    audio.tone(380, .07, .03, "triangle");
+  }
+  if (input.consume("ArrowUp")) {
+    inclinometer.shift(1);
+    audio.tone(520, .07, .03, "triangle");
+  }
+  if (input.consume("ArrowDown")) {
+    inclinometer.shift(-1);
+    audio.tone(340, .07, .03, "triangle");
+  }
   tutorial.advance(player, cargo);
   inclinometer.update(dt, cargo);
   if (!levelComplete
