@@ -65,7 +65,8 @@
 
   const player = {
     x: 120, y: 520, vx: 0, vy: 0, width: 34, height: 48,
-    grounded: false, carryPressed: false,
+    grounded: false, carryPressed: false, coyote: 0, jumpBuffer: 0,
+    facing: 1,
   };
   const cargo = {
     x: 220, y: 520, vx: 0, vy: 0, width: 54, height: 38,
@@ -134,6 +135,8 @@
   function updateMenu() {
     if (consume("Digit1")) state.menuSelected = 1;
     if (consume("Digit2")) state.menuSelected = 2;
+    if (consume("ArrowUp") || consume("KeyW")) state.menuSelected = 1;
+    if (consume("ArrowDown") || consume("KeyS")) state.menuSelected = 2;
     if (consume("Enter")) {
       if (state.menuSelected === 1 || state.completedLevel1) {
         resetLevel(state.menuSelected);
@@ -145,11 +148,25 @@
   function updatePlayer(dt, activePlatforms) {
     const direction = (down("ArrowLeft", "KeyA") ? -1 : 0)
       + (down("ArrowRight", "KeyD") ? 1 : 0);
-    player.vx += (direction * 220 - player.vx) * Math.min(1, dt * 12);
-    if (direction === 0) player.vx *= Math.pow(0.002, dt);
-    if (consume("Space") && player.grounded) {
-      player.vy = -520;
+    if (direction !== 0) player.facing = direction;
+
+    const targetSpeed = direction * 260;
+    const acceleration = player.grounded ? 16 : 8;
+    player.vx += (targetSpeed - player.vx) * Math.min(1, dt * acceleration);
+    if (direction === 0) {
+      player.vx *= Math.pow(player.grounded ? 0.0008 : 0.08, dt);
+    }
+
+    if (consume("Space") || consume("KeyW")) player.jumpBuffer = 0.12;
+    player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+    if (player.grounded) player.coyote = 0.1;
+    else player.coyote = Math.max(0, player.coyote - dt);
+
+    if (player.jumpBuffer > 0 && player.coyote > 0) {
+      player.vy = -535;
       player.grounded = false;
+      player.coyote = 0;
+      player.jumpBuffer = 0;
     }
     player.vy += 1250 * dt;
     player.x += player.vx * dt;
@@ -303,6 +320,17 @@
     }
     if (consume("Escape")) state.paused = !state.paused;
     if (consume("KeyR")) resetLevel(state.level);
+    if (state.complete) {
+      if (consume("Enter") && state.level === 1) {
+        state.mode = "menu";
+        state.menuSelected = 2;
+      }
+      if (consume("Digit2") && state.level === 1 && state.completedLevel1) {
+        resetLevel(2);
+        state.mode = "playing";
+      }
+      return;
+    }
     if (state.paused || state.failed) return;
 
     const activePlatforms = platforms.concat(
@@ -505,6 +533,21 @@
       ctx.font = "700 16px system-ui";
       ctx.textAlign = "center";
       ctx.fillText(`LEVEL ${state.level} COMPLETE`, destination.x + destination.width / 2, destination.y - 10);
+      ctx.fillStyle = "rgba(5,24,17,.94)";
+      ctx.fillRect(390, 270, 500, 170);
+      ctx.strokeStyle = "#86efac";
+      ctx.strokeRect(390, 270, 500, 170);
+      ctx.fillStyle = "#efffdc";
+      ctx.font = "800 36px system-ui";
+      ctx.fillText(`LEVEL ${state.level} COMPLETE`, WIDTH / 2, 330);
+      ctx.font = "600 18px system-ui";
+      ctx.fillStyle = "#bcebcf";
+      if (state.level === 1) {
+        ctx.fillText("Press 2 to enter Eyes in the Vines", WIDTH / 2, 375);
+        ctx.fillText("Press Enter to return to the menu", WIDTH / 2, 405);
+      } else {
+        ctx.fillText("Press R to restart", WIDTH / 2, 375);
+      }
     }
     if (state.failed) {
       ctx.fillStyle = "rgba(28,8,8,.82)";
