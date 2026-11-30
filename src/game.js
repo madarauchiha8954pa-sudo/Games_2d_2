@@ -39,17 +39,17 @@
   }
 
   const level1Platforms = [
-    { x: 0, y: 590, width: 280, height: 130, color: "#315a3a" },
-    { x: 300, y: 530, width: 260, height: 180, color: "#3c7047" },
-    { x: 580, y: 470, width: 220, height: 240, color: "#315f43" },
-    { x: 820, y: 410, width: 460, height: 300, color: "#47704a" },
+    { x: 0, y: 590, width: 230, height: 130, color: "#315a3a" },
+    { x: 320, y: 530, width: 210, height: 180, color: "#3c7047" },
+    { x: 630, y: 470, width: 170, height: 240, color: "#315f43" },
+    { x: 900, y: 410, width: 380, height: 300, color: "#47704a" },
   ];
   const level2Platforms = [
-    { x: 0, y: 590, width: 210, height: 130, color: "#2f5a3e" },
-    { x: 250, y: 520, width: 180, height: 200, color: "#3b6745" },
-    { x: 470, y: 450, width: 170, height: 270, color: "#315f43" },
-    { x: 680, y: 380, width: 210, height: 340, color: "#3a6d48" },
-    { x: 930, y: 310, width: 350, height: 410, color: "#416d48" },
+    { x: 0, y: 590, width: 170, height: 130, color: "#2f5a3e" },
+    { x: 290, y: 520, width: 130, height: 200, color: "#3b6745" },
+    { x: 520, y: 450, width: 120, height: 270, color: "#315f43" },
+    { x: 750, y: 380, width: 140, height: 340, color: "#3a6d48" },
+    { x: 1000, y: 310, width: 280, height: 410, color: "#416d48" },
   ];
 
   const state = {
@@ -64,8 +64,9 @@
   };
 
   const player = {
-    x: 120, y: 520, vx: 0, vy: 0, width: 34, height: 48,
+    x: 120, y: 542, vx: 0, vy: 0, width: 34, height: 48,
     grounded: false, carryPressed: false, coyote: 0, jumpBuffer: 0,
+    fellThroughTile: false,
     facing: 1,
   };
   const cargo = {
@@ -95,9 +96,13 @@
       ? { x: 1120, y: 350, width: 90, height: 60 }
       : { x: 1160, y: 240, width: 80, height: 70 };
     player.x = level === 1 ? 120 : 80;
-    player.y = level === 1 ? 520 : 520;
+    player.y = 542;
     player.vx = 0;
     player.vy = 0;
+    player.grounded = false;
+    player.coyote = 0;
+    player.jumpBuffer = 0;
+    player.fellThroughTile = false;
     cargo.x = level === 1 ? 220 : 150;
     cargo.y = level === 1 ? 520 : 520;
     cargo.vx = 0;
@@ -111,9 +116,10 @@
     inclinometer.states = [0, 1, 2, 0];
     particles = [];
     unstableTiles = level === 2 ? [
-      { x: 250, y: 520, width: 80, height: 14, state: "solid", timer: 0, shake: 0 },
-      { x: 470, y: 450, width: 90, height: 14, state: "solid", timer: 0, shake: 0 },
-      { x: 680, y: 380, width: 110, height: 14, state: "solid", timer: 0, shake: 0 },
+      { x: 190, y: 520, width: 80, height: 14, state: "solid", timer: 0, shake: 0 },
+      { x: 430, y: 450, width: 70, height: 14, state: "solid", timer: 0, shake: 0 },
+      { x: 655, y: 380, width: 80, height: 14, state: "solid", timer: 0, shake: 0 },
+      { x: 905, y: 310, width: 80, height: 14, state: "solid", timer: 0, shake: 0 },
     ] : [];
     predators = level === 2 ? [
       { x: 520, y: 408, startX: 520, startY: 408, vx: 0, vy: 0, state: "IDLE", visibility: 0, awareness: 0, alertTimer: 0, capture: 0 },
@@ -150,8 +156,8 @@
       + (down("ArrowRight", "KeyD") ? 1 : 0);
     if (direction !== 0) player.facing = direction;
 
-    const targetSpeed = direction * 260;
-    const acceleration = player.grounded ? 16 : 8;
+    const targetSpeed = direction * 250;
+    const acceleration = player.grounded ? 14 : 7;
     player.vx += (targetSpeed - player.vx) * Math.min(1, dt * acceleration);
     if (direction === 0) {
       player.vx *= Math.pow(player.grounded ? 0.0008 : 0.08, dt);
@@ -168,20 +174,48 @@
       player.coyote = 0;
       player.jumpBuffer = 0;
     }
+    const previousX = player.x;
+    const previousY = player.y;
     player.vy += 1250 * dt;
     player.x += player.vx * dt;
+    player.x = Math.max(20, Math.min(WIDTH - player.width - 20, player.x));
+
+    for (const platform of activePlatforms) {
+      const verticalOverlap = player.y < platform.y + platform.height
+        && player.y + player.height > platform.y;
+      if (!verticalOverlap) continue;
+
+      if (player.vx > 0
+        && previousX + player.width <= platform.x
+        && player.x + player.width > platform.x) {
+        player.x = platform.x - player.width;
+        player.vx = 0;
+      } else if (player.vx < 0
+        && previousX >= platform.x + platform.width
+        && player.x < platform.x + platform.width) {
+        player.x = platform.x + platform.width;
+        player.vx = 0;
+      }
+    }
+
     player.y += player.vy * dt;
-    player.x = Math.max(12, Math.min(WIDTH - player.width - 12, player.x));
     player.grounded = false;
     for (const platform of activePlatforms) {
       if (player.x + player.width > platform.x
         && player.x < platform.x + platform.width
         && player.y + player.height >= platform.y
-        && player.y + player.height - player.vy * dt <= platform.y + 8
+        && previousY + player.height <= platform.y + 8
         && player.vy >= 0) {
         player.y = platform.y - player.height;
         player.vy = 0;
         player.grounded = true;
+      } else if (player.x + player.width > platform.x
+        && player.x < platform.x + platform.width
+        && player.vy < 0
+        && previousY >= platform.y + platform.height
+        && player.y < platform.y + platform.height) {
+        player.y = platform.y + platform.height;
+        player.vy = 0;
       }
     }
   }
@@ -240,7 +274,15 @@
       } else if (tile.state === "cracking") {
         tile.timer -= dt;
         tile.shake = Math.sin(tile.timer * 45) * 3;
-        if (tile.timer <= 0) tile.state = "collapsed";
+        if (tile.timer <= 0) {
+          tile.state = "collapsed";
+          const playerOnTile = player.x + player.width > tile.x
+            && player.x < tile.x + tile.width
+            && player.y + player.height >= tile.y - 2
+            && player.y + player.height <= tile.y + tile.height + 4
+            && player.grounded;
+          if (playerOnTile) player.fellThroughTile = true;
+        }
       }
     }
   }
@@ -333,10 +375,10 @@
     }
     if (state.paused || state.failed) return;
 
+    if (state.level === 2) updateTiles(dt);
     const activePlatforms = platforms.concat(
       state.level === 2 ? unstableTiles.filter((tile) => tile.state !== "collapsed") : []
     );
-    if (state.level === 2) updateTiles(dt);
     updatePlayer(dt, activePlatforms);
     updateCargo(dt, activePlatforms);
     if (state.level === 2) updatePredators(dt, activePlatforms);
@@ -352,7 +394,9 @@
     }
     if (player.y > HEIGHT + 40) {
       state.failed = true;
-      state.failureText = "Lost to the jungle floor";
+      state.failureText = player.fellThroughTile
+        ? "Fell after an unstable tile collapsed"
+        : "Lost to the jungle floor";
     }
     if (!state.complete
       && cargo.x + cargo.width > destination.x
@@ -406,6 +450,106 @@
     context.fillText("Press 1 or 2 to select • Enter to play", WIDTH / 2, 600);
   }
 
+  function renderPlayer(context) {
+    const stride = player.grounded
+      ? Math.sin(time * 13) * Math.min(1, Math.abs(player.vx) / 160) * 3
+      : 0;
+    const bob = player.grounded && Math.abs(player.vx) > 10
+      ? Math.abs(Math.sin(time * 13)) * 1.5
+      : 0;
+
+    context.save();
+    context.translate(player.x + player.width / 2, player.y + bob);
+    context.scale(player.facing || 1, 1);
+
+    context.fillStyle = "rgba(0, 0, 0, .22)";
+    context.beginPath();
+    context.ellipse(0, player.height - 1, 13, 3, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "#26352d";
+    context.lineWidth = 5;
+    context.beginPath();
+    context.moveTo(-5, 35);
+    context.lineTo(-6 - stride, 44);
+    context.lineTo(-7 - stride, 47);
+    context.moveTo(5, 35);
+    context.lineTo(6 + stride, 44);
+    context.lineTo(7 + stride, 47);
+    context.stroke();
+
+    context.fillStyle = "#f4c56a";
+    context.beginPath();
+    context.ellipse(-7 - stride, 47, 5, 2.5, 0, 0, Math.PI * 2);
+    context.ellipse(7 + stride, 47, 5, 2.5, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#76513d";
+    roundedRect(context, -14, 18, 8, 17, 3);
+    context.fill();
+    context.fillStyle = "#4d9c70";
+    roundedRect(context, -12, 16, 24, 21, 7);
+    context.fill();
+    context.strokeStyle = "#c5e7a0";
+    context.lineWidth = 1.5;
+    context.stroke();
+
+    context.strokeStyle = "#e7b866";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(-10, 21);
+    context.lineTo(-14, 29);
+    context.moveTo(10, 21);
+    context.lineTo(13, 28);
+    context.stroke();
+    context.fillStyle = "#f2c976";
+    context.beginPath();
+    context.arc(-14, 30, 2.5, 0, Math.PI * 2);
+    context.arc(13, 29, 2.5, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#e56d56";
+    context.beginPath();
+    context.moveTo(-8, 14);
+    context.lineTo(8, 14);
+    context.lineTo(5, 20);
+    context.lineTo(-4, 18);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#d99b69";
+    context.beginPath();
+    context.arc(0, 9, 10, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#49362e";
+    context.beginPath();
+    context.arc(0, 6, 10, Math.PI, Math.PI * 2);
+    context.quadraticCurveTo(10, 10, 7, 13);
+    context.lineTo(5, 8);
+    context.lineTo(-6, 10);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#fff2d6";
+    context.beginPath();
+    context.arc(4, 10, 2.1, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#25332d";
+    context.beginPath();
+    context.arc(4.7, 10, 1, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#8b5a49";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(4, 15);
+    context.lineTo(7, 14);
+    context.stroke();
+
+    context.restore();
+  }
+
   function render() {
     ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -413,6 +557,7 @@
       renderMenu(ctx);
       return;
     }
+    ctx.textAlign = "left";
 
     renderEnvironment(ctx);
     for (const platform of platforms) {
@@ -456,15 +601,7 @@
       ctx.restore();
     }
 
-    ctx.save();
-    ctx.translate(player.x + player.width / 2, player.y);
-    ctx.fillStyle = "#ffd166";
-    ctx.beginPath();
-    ctx.arc(0, 8, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#6ee7b7";
-    ctx.fillRect(-13, 17, 26, 25);
-    ctx.restore();
+    renderPlayer(ctx);
 
     ctx.save();
     ctx.translate(cargo.x + cargo.width / 2, cargo.y + cargo.height / 2);
@@ -480,20 +617,21 @@
     ctx.fillRect(destination.x, destination.y, destination.width, destination.height);
 
     ctx.fillStyle = "rgba(5,24,17,.88)";
-    roundedRect(ctx, 20, 630, 480, 66, 10);
+    roundedRect(ctx, 20, 620, 480, 80, 10);
     ctx.fill();
     ctx.strokeStyle = "#82e8b4";
     ctx.stroke();
     ctx.fillStyle = "#efffdc";
     ctx.font = "700 14px system-ui";
-    ctx.fillText(`OBJECTIVE: Carry cargo to Level ${state.level} destination`, 36, 652);
+    ctx.fillText(`OBJECTIVE: Deliver cargo to the Level ${state.level} destination`, 36, 644, 448);
     ctx.fillStyle = cargo.failed ? "#ff7b70" : cargo.stability < 0.45 ? "#ffd166" : "#86efac";
-    ctx.fillRect(36, 664, 260 * cargo.stability, 10);
+    ctx.fillRect(36, 657, 210 * cargo.stability, 9);
     ctx.strokeStyle = "#bcebcf";
-    ctx.strokeRect(36, 664, 260, 10);
+    ctx.strokeRect(36, 657, 210, 9);
     ctx.fillStyle = "#dfffc8";
-    ctx.fillText(`CARGO ${Math.round(cargo.stability * 100)}%`, 310, 674);
-    ctx.fillText(`NODE ${inclinometer.active + 1}`, 388, 674);
+    ctx.font = "700 12px system-ui";
+    ctx.fillText(`CARGO ${Math.round(cargo.stability * 100)}%`, 260, 681);
+    ctx.fillText(`NODE ${inclinometer.active + 1}`, 370, 681);
 
     ctx.fillStyle = "rgba(5,24,17,.88)";
     roundedRect(ctx, 1010, 38, 230, 115, 14);
@@ -502,7 +640,7 @@
     ctx.stroke();
     ctx.fillStyle = "#eaffdf";
     ctx.font = "700 15px system-ui";
-    ctx.fillText("PIGMENT INCLINOMETER", 1028, 63);
+    ctx.fillText("PIGMENT INCLINOMETER", 1028, 63, 194);
     inclinometer.states.forEach((value, index) => {
       const x = 1035 + index * 50;
       ctx.fillStyle = index === inclinometer.active ? "#ffffff" : "#7da38e";

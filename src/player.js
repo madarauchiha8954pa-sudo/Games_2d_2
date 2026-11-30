@@ -1,5 +1,5 @@
 export class Player {
-  constructor(x = 120, y = 520) {
+  constructor(x = 120, y = 542) {
     this.position = { x, y };
     this.velocity = { x: 0, y: 0 };
     this.width = 34;
@@ -19,21 +19,49 @@ export class Player {
       this.velocity.y = -this.jumpSpeed;
       this.grounded = false;
     }
+    const previousX = this.position.x;
+    const previousY = this.position.y;
     this.velocity.y += 1250 * dt;
     this.position.x += this.velocity.x * dt;
+    this.position.x = Math.max(20, Math.min(1260 - this.width, this.position.x));
+
+    for (const platform of platforms) {
+      const verticalOverlap = this.position.y < platform.y + (platform.height || 18)
+        && this.position.y + this.height > platform.y;
+      if (!verticalOverlap) continue;
+
+      if (this.velocity.x > 0
+        && previousX + this.width <= platform.x
+        && this.position.x + this.width > platform.x) {
+        this.position.x = platform.x - this.width;
+        this.velocity.x = 0;
+      } else if (this.velocity.x < 0
+        && previousX >= platform.x + platform.width
+        && this.position.x < platform.x + platform.width) {
+        this.position.x = platform.x + platform.width;
+        this.velocity.x = 0;
+      }
+    }
+
     this.position.y += this.velocity.y * dt;
-    this.position.x = Math.max(12, Math.min(1268 - this.width, this.position.x));
 
     this.grounded = false;
     for (const platform of platforms) {
       if (this.position.x + this.width > platform.x
         && this.position.x < platform.x + platform.width
         && this.position.y + this.height >= platform.y
-        && this.position.y + this.height - this.velocity.y * dt <= platform.y + 8
+        && previousY + this.height <= platform.y + 8
         && this.velocity.y >= 0) {
         this.position.y = platform.y - this.height;
         this.velocity.y = 0;
         this.grounded = true;
+      } else if (this.position.x + this.width > platform.x
+        && this.position.x < platform.x + platform.width
+        && this.velocity.y < 0
+        && previousY >= platform.y + (platform.height || 18)
+        && this.position.y < platform.y + (platform.height || 18)) {
+        this.position.y = platform.y + (platform.height || 18);
+        this.velocity.y = 0;
       }
     }
   }

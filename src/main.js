@@ -43,9 +43,10 @@ const predators = [
   new Predator(990, 268),
 ];
 const unstableTiles = new UnstableTiles([
-  { x: 250, y: 520, width: 80, height: 14 },
-  { x: 470, y: 450, width: 90, height: 14 },
-  { x: 680, y: 380, width: 110, height: 14 },
+  { x: 190, y: 520, width: 80, height: 14 },
+  { x: 430, y: 450, width: 70, height: 14 },
+  { x: 655, y: 380, width: 80, height: 14 },
+  { x: 905, y: 310, width: 80, height: 14 },
 ]);
 
 function resize() {
@@ -78,9 +79,10 @@ function update(dt) {
       checkpoints.reset(selected);
       if (selected === 2) {
         unstableTiles.reset([
-          { x: 250, y: 520, width: 80, height: 14 },
-          { x: 470, y: 450, width: 90, height: 14 },
-          { x: 680, y: 380, width: 110, height: 14 },
+          { x: 190, y: 520, width: 80, height: 14 },
+          { x: 430, y: 450, width: 70, height: 14 },
+          { x: 655, y: 380, width: 80, height: 14 },
+          { x: 905, y: 310, width: 80, height: 14 },
         ]);
         predators.forEach((predator) => predator.reset());
       }
@@ -114,9 +116,10 @@ function update(dt) {
     cargo.carried = false;
     if (GameState.level === 2) {
       unstableTiles.reset([
-        { x: 250, y: 520, width: 80, height: 14 },
-        { x: 470, y: 450, width: 90, height: 14 },
-        { x: 680, y: 380, width: 110, height: 14 },
+        { x: 190, y: 520, width: 80, height: 14 },
+        { x: 430, y: 450, width: 70, height: 14 },
+        { x: 655, y: 380, width: 80, height: 14 },
+        { x: 905, y: 310, width: 80, height: 14 },
       ]);
       predators.forEach((predator) => predator.reset());
     }
