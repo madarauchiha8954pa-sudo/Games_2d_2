@@ -11,6 +11,7 @@ import { levels } from "./levels.js";
 import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
 import { Menu } from "./menu.js";
+import { UnstableTiles } from "./unstableTiles.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -28,6 +29,11 @@ let levelComplete = false;
 const tutorial = new Tutorial();
 const particles = new ParticleSystem();
 const menu = new Menu();
+const unstableTiles = new UnstableTiles([
+  { x: 250, y: 520, width: 80, height: 14 },
+  { x: 470, y: 450, width: 90, height: 14 },
+  { x: 680, y: 380, width: 110, height: 14 },
+]);
 
 function resize() {
   renderer.resize();
@@ -45,6 +51,13 @@ function update(dt) {
         foundations.length,
         ...(selected === 2 ? level2Platforms : buildSwitchbackTerrain())
       );
+      if (selected === 2) {
+        unstableTiles.reset([
+          { x: 250, y: 520, width: 80, height: 14 },
+          { x: 470, y: 450, width: 90, height: 14 },
+          { x: 680, y: 380, width: 110, height: 14 },
+        ]);
+      }
     }
   }
   if (input.consume("Escape")) GameState.paused = !GameState.paused;
@@ -52,10 +65,14 @@ function update(dt) {
   if (GameState.mode !== "playing" || GameState.paused) return;
   environment.update(dt);
   particles.update(dt);
-  player.update(dt, input, foundations);
+  if (GameState.level === 2) unstableTiles.update(dt, player);
+  const activePlatforms = GameState.level === 2
+    ? foundations.concat(unstableTiles.getCollisionPlatforms())
+    : foundations;
+  player.update(dt, input, activePlatforms);
   player.down = input.down("KeyE");
   player.carryPressed = input.consume("KeyE");
-  cargo.update(dt, player, foundations);
+  cargo.update(dt, player, activePlatforms);
   if (input.consume("BracketRight")) inclinometer.switchNode(1);
   if (input.consume("BracketLeft")) inclinometer.switchNode(-1);
   if (input.consume("ArrowUp")) inclinometer.shift(1);
@@ -82,6 +99,7 @@ function render() {
   }
   environment.render(ctx);
   foundations.forEach((platform) => renderPlatform(ctx, platform));
+  if (GameState.level === 2) unstableTiles.render(ctx);
   player.render(ctx);
   cargo.render(ctx);
   tutorial.render(ctx);
