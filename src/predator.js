@@ -7,6 +7,8 @@ export class Predator {
     this.visibility = 0;
     this.awareness = 0;
     this.alertTimer = 0;
+    this.captureProgress = 0;
+    this.captureProgress = 0;
     this.reset();
   }
 
@@ -31,8 +33,13 @@ export class Predator {
     if (distance < 220) {
       this.awareness = Math.min(1, this.awareness + dt * .7);
       if (distance < 150) this.state = "WATCHING";
-      if (distance < 90) this.state = "ALERT";
-      if (distance < 55) this.state = "HUNTING";
+      if (distance < 90) {
+        this.state = "ALERT";
+        this.alertTimer += dt;
+        if (this.alertTimer >= .65) this.state = "HUNTING";
+      } else {
+        this.alertTimer = Math.max(0, this.alertTimer - dt);
+      }
     } else {
       this.awareness = Math.max(0, this.awareness - dt * .45);
       if (this.state !== "HUNTING") this.state = "IDLE";
@@ -56,6 +63,8 @@ export class Predator {
           this.position.y = platform.y - 42;
           this.velocity.y = 0;
         }
+        if (distance < 28) this.captureProgress = Math.min(1, this.captureProgress + dt);
+        else this.captureProgress = Math.max(0, this.captureProgress - dt * .8);
       }
     }
   }
