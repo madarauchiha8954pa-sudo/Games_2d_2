@@ -8,6 +8,7 @@ import { Cargo } from "./cargo.js";
 import { Inclinometer } from "./inclinometer.js";
 import { buildSwitchbackTerrain } from "./terrain.js";
 import { levels } from "./levels.js";
+import { Tutorial } from "./tutorial.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -22,6 +23,7 @@ player.carryPressed = false;
 let previousTime = performance.now();
 const levelDestination = levels[1].destination;
 let levelComplete = false;
+const tutorial = new Tutorial();
 
 function resize() {
   renderer.resize();
@@ -38,6 +40,7 @@ function update(dt) {
   if (input.consume("BracketLeft")) inclinometer.switchNode(-1);
   if (input.consume("ArrowUp")) inclinometer.shift(1);
   if (input.consume("ArrowDown")) inclinometer.shift(-1);
+  tutorial.advance(player, cargo);
   inclinometer.update(dt, cargo);
   if (!levelComplete
     && cargo.position.x + cargo.width > levelDestination.x
@@ -56,6 +59,7 @@ function render() {
   foundations.forEach((platform) => renderPlatform(ctx, platform));
   player.render(ctx);
   cargo.render(ctx);
+  tutorial.render(ctx);
   inclinometer.render(ctx, cargo);
   ctx.fillStyle = "rgba(17, 63, 42, .92)";
   ctx.fillRect(levelDestination.x, levelDestination.y, levelDestination.width, levelDestination.height);
