@@ -14,7 +14,11 @@ export class Inclinometer {
   }
 
   balanceAdjustment() {
-    return this.states.reduce((sum, state, i) => sum + (state - 1) * (i % 2 ? 1 : -1), 0) * .06;
+    const nodeOffsets = this.states.map((state, i) => (state - 1) * (i % 2 ? 1 : -1));
+    const networkBias = nodeOffsets.reduce((sum, value, i) =>
+      sum + value * (1 + i * .08), 0);
+    const coherence = this.states.every((state) => state === this.states[0]) ? .018 : 0;
+    return (networkBias + coherence) * .06;
   }
 
   update(dt, cargo) {
@@ -42,6 +46,9 @@ export class Inclinometer {
       ctx.beginPath();
       ctx.arc(px, y + 49 + (state - 1) * 18, 7, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = i === this.activeNode ? "#ffffff" : "transparent";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 12, y + 37, 24, 24);
     });
     ctx.fillStyle = "#bcebcf";
     ctx.font = "14px system-ui";
