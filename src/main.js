@@ -10,6 +10,7 @@ import { buildSwitchbackTerrain } from "./terrain.js";
 import { levels } from "./levels.js";
 import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
+import { Menu } from "./menu.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -26,6 +27,7 @@ const levelDestination = levels[1].destination;
 let levelComplete = false;
 const tutorial = new Tutorial();
 const particles = new ParticleSystem();
+const menu = new Menu();
 
 function resize() {
   renderer.resize();
@@ -33,6 +35,16 @@ function resize() {
 
 function update(dt) {
   GameState.time += dt;
+  if (GameState.mode === "menu") {
+    const selected = menu.handle(input);
+    if (selected && (selected === 1 || GameState.completedLevels.has(1))) {
+      GameState.mode = "playing";
+      GameState.level = selected;
+    }
+  }
+  if (input.consume("Escape")) GameState.paused = !GameState.paused;
+  if (input.consume("KeyR")) levelComplete = false;
+  if (GameState.mode !== "playing" || GameState.paused) return;
   environment.update(dt);
   particles.update(dt);
   player.update(dt, input, foundations);
@@ -59,12 +71,24 @@ function update(dt) {
 function render() {
   renderer.clear();
   const ctx = renderer.context;
+  if (GameState.mode === "menu") {
+    menu.render(ctx, GameState.completedLevels);
+    return;
+  }
   environment.render(ctx);
   foundations.forEach((platform) => renderPlatform(ctx, platform));
   player.render(ctx);
   cargo.render(ctx);
   tutorial.render(ctx);
   particles.render(ctx);
+  if (GameState.paused) {
+    ctx.fillStyle = "rgba(4, 16, 10, .72)";
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#efffdc";
+    ctx.font = "800 52px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("PAUSED", 640, 360);
+  }
   inclinometer.render(ctx, cargo);
   ctx.fillStyle = "rgba(17, 63, 42, .92)";
   ctx.fillRect(levelDestination.x, levelDestination.y, levelDestination.width, levelDestination.height);
