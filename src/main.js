@@ -11,6 +11,7 @@ import { levels } from "./levels.js";
 import { Tutorial } from "./tutorial.js";
 import { ParticleSystem } from "./effects.js";
 import { Menu } from "./menu.js";
+import { Hud } from "./hud.js";
 import { UnstableTiles } from "./unstableTiles.js";
 import { Predator } from "./predator.js";
 
@@ -25,13 +26,14 @@ const inclinometer = new Inclinometer();
 player.down = false;
 player.carryPressed = false;
 let previousTime = performance.now();
-const levelDestination = levels[1].destination;
+let levelDestination = levels[1].destination;
 let levelComplete = false;
 let failed = false;
 let gameOverReason = "";
 const tutorial = new Tutorial();
 const particles = new ParticleSystem();
 const menu = new Menu();
+const hud = new Hud();
 const predators = [
   new Predator(520, 408),
   new Predator(990, 268),
@@ -58,6 +60,7 @@ function update(dt) {
         foundations.length,
         ...(selected === 2 ? level2Platforms : buildSwitchbackTerrain())
       );
+      levelDestination = levels[selected].destination;
       if (selected === 2) {
         unstableTiles.reset([
           { x: 250, y: 520, width: 80, height: 14 },
@@ -66,6 +69,14 @@ function update(dt) {
         ]);
         predators.forEach((predator) => predator.reset());
       }
+      player.position.x = levels[selected].start.x;
+      player.position.y = levels[selected].start.y;
+      player.velocity.x = 0;
+      player.velocity.y = 0;
+      cargo.position.x = levels[selected].cargo.x;
+      cargo.position.y = levels[selected].cargo.y;
+      cargo.velocity.x = 0;
+      cargo.velocity.y = 0;
     }
   }
   if (input.consume("Escape")) GameState.paused = !GameState.paused;
@@ -133,7 +144,7 @@ function update(dt) {
     && cargo.position.y + cargo.height > levelDestination.y
     && cargo.position.y < levelDestination.y + levelDestination.height) {
     levelComplete = true;
-    GameState.completedLevels.add(1);
+    if (GameState.level === 1) GameState.completedLevels.add(1);
     particles.burst(levelDestination.x + 45, levelDestination.y + 20, "#ffd166", 50);
   }
 }
@@ -173,22 +184,20 @@ function render() {
     ctx.fillStyle = "#ffd166";
     ctx.fillText("Press R to restart", 640, 410);
   }
+  hud.render(ctx, {
+    level: GameState.level,
+    cargo,
+    inclinometer,
+    unstableTiles,
+    predators,
+  });
   inclinometer.render(ctx, cargo);
   ctx.fillStyle = "rgba(17, 63, 42, .92)";
   ctx.fillRect(levelDestination.x, levelDestination.y, levelDestination.width, levelDestination.height);
   ctx.fillStyle = "#fff5bd";
   ctx.font = "700 16px system-ui";
   ctx.textAlign = "center";
-  ctx.fillText(levelComplete ? "LEVEL 1 COMPLETE" : "DESTINATION", levelDestination.x + levelDestination.width / 2, levelDestination.y - 10);
-  ctx.fillStyle = "#dfffc8";
-  ctx.font = "700 48px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillText("CHROMATIC JUNGLE", 640, 340);
-  ctx.font = "500 20px system-ui";
-  ctx.fillStyle = "#8ee0ad";
-  ctx.fillText("Phase foundation ready", 640, 380);
-  if (input.down("ArrowLeft", "KeyA")) ctx.fillText("←", 80, 380);
-  if (input.down("ArrowRight", "KeyD")) ctx.fillText("→", 1200, 380);
+  ctx.fillText(levelComplete ? `LEVEL ${GameState.level} COMPLETE` : "DESTINATION", levelDestination.x + levelDestination.width / 2, levelDestination.y - 10);
 }
 
 function frame(now) {
