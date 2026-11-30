@@ -6,13 +6,14 @@ import { Player } from "./player.js";
 import { renderPlatform } from "./platform.js";
 import { Cargo } from "./cargo.js";
 import { Inclinometer } from "./inclinometer.js";
+import { buildSwitchbackTerrain } from "./terrain.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
 const input = new Input();
 const environment = new JungleEnvironment();
 const player = new Player();
-const foundations = [{ x: 0, y: 590, width: 1280, height: 130 }];
+const foundations = buildSwitchbackTerrain();
 const cargo = new Cargo();
 const inclinometer = new Inclinometer();
 player.down = false;
