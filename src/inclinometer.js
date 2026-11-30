@@ -46,6 +46,8 @@ export class Inclinometer {
     ctx.fillStyle = "#bcebcf";
     ctx.font = "14px system-ui";
     ctx.fillText(`Cargo tilt ${((cargo.angle * 180 / Math.PI)).toFixed(1)}°`, x + 18, y + 102);
+    ctx.fillStyle = cargo.failed ? "#ff6b6b" : cargo.stability < .45 ? "#ffd166" : "#86efac";
+    ctx.fillText(cargo.failed ? "CARGO LOST" : `STABILITY ${Math.round(cargo.stability * 100)}%`, x + 145, y + 102);
     ctx.restore();
   }
 }

@@ -7,6 +7,9 @@ export class Cargo {
     this.angle = 0;
     this.angularVelocity = 0;
     this.carried = false;
+    this.stability = 1;
+    this.failed = false;
+    this.balanceTarget = 0;
   }
 
   update(dt, player, platforms) {
@@ -27,6 +30,12 @@ export class Cargo {
       this.position.y += this.velocity.y * dt;
       this.angularVelocity += (0 - this.angle) * dt * 1.8;
       this.angle += this.angularVelocity * dt;
+      const tilt = Math.abs(this.angle);
+      this.angularAcceleration = (-this.angle - this.balanceTarget) * 2.4;
+      this.angularVelocity += this.angularAcceleration * dt;
+      this.angle += this.angularVelocity * dt;
+      this.stability = Math.max(0, 1 - tilt / 0.75);
+      if (tilt > 1.05) this.failed = true;
     }
     for (const platform of platforms) {
       if (this.position.x + this.width > platform.x
