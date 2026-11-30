@@ -9,6 +9,7 @@ import { Inclinometer } from "./inclinometer.js";
 import { buildSwitchbackTerrain } from "./terrain.js";
 import { levels } from "./levels.js";
 import { Tutorial } from "./tutorial.js";
+import { ParticleSystem } from "./effects.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
@@ -24,6 +25,7 @@ let previousTime = performance.now();
 const levelDestination = levels[1].destination;
 let levelComplete = false;
 const tutorial = new Tutorial();
+const particles = new ParticleSystem();
 
 function resize() {
   renderer.resize();
@@ -32,6 +34,7 @@ function resize() {
 function update(dt) {
   GameState.time += dt;
   environment.update(dt);
+  particles.update(dt);
   player.update(dt, input, foundations);
   player.down = input.down("KeyE");
   player.carryPressed = input.consume("KeyE");
@@ -49,6 +52,7 @@ function update(dt) {
     && cargo.position.y < levelDestination.y + levelDestination.height) {
     levelComplete = true;
     GameState.completedLevels.add(1);
+    particles.burst(levelDestination.x + 45, levelDestination.y + 20, "#ffd166", 50);
   }
 }
 
@@ -60,6 +64,7 @@ function render() {
   player.render(ctx);
   cargo.render(ctx);
   tutorial.render(ctx);
+  particles.render(ctx);
   inclinometer.render(ctx, cargo);
   ctx.fillStyle = "rgba(17, 63, 42, .92)";
   ctx.fillRect(levelDestination.x, levelDestination.y, levelDestination.width, levelDestination.height);
