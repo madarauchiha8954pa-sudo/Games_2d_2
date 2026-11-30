@@ -27,6 +27,8 @@ player.carryPressed = false;
 let previousTime = performance.now();
 const levelDestination = levels[1].destination;
 let levelComplete = false;
+let failed = false;
+let gameOverReason = "";
 const tutorial = new Tutorial();
 const particles = new ParticleSystem();
 const menu = new Menu();
@@ -67,8 +69,33 @@ function update(dt) {
     }
   }
   if (input.consume("Escape")) GameState.paused = !GameState.paused;
-  if (input.consume("KeyR")) levelComplete = false;
+  if (input.consume("KeyR")) {
+    levelComplete = false;
+    failed = false;
+    gameOverReason = "";
+    player.position.x = levels[GameState.level].start.x;
+    player.position.y = levels[GameState.level].start.y;
+    player.velocity.x = 0;
+    player.velocity.y = 0;
+    cargo.position.x = levels[GameState.level].cargo.x;
+    cargo.position.y = levels[GameState.level].cargo.y;
+    cargo.velocity.x = 0;
+    cargo.velocity.y = 0;
+    cargo.angle = 0;
+    cargo.angularVelocity = 0;
+    cargo.failed = false;
+    cargo.carried = false;
+    if (GameState.level === 2) {
+      unstableTiles.reset([
+        { x: 250, y: 520, width: 80, height: 14 },
+        { x: 470, y: 450, width: 90, height: 14 },
+        { x: 680, y: 380, width: 110, height: 14 },
+      ]);
+      predators.forEach((predator) => predator.reset());
+    }
+  }
   if (GameState.mode !== "playing" || GameState.paused) return;
+  if (failed) return;
   environment.update(dt);
   particles.update(dt);
   if (GameState.level === 2) unstableTiles.update(dt, player);
@@ -80,6 +107,18 @@ function update(dt) {
   player.carryPressed = input.consume("KeyE");
   if (GameState.level === 2) {
     for (const predator of predators) predator.update(dt, player, activePlatforms);
+    if (predators.some((predator) => predator.captureProgress >= 1)) {
+      failed = true;
+      gameOverReason = "Captured by a camouflage predator";
+    }
+  }
+  if (cargo.failed) {
+    failed = true;
+    gameOverReason = "Cargo exceeded the tipping threshold";
+  }
+  if (player.position.y > 760) {
+    failed = true;
+    gameOverReason = "Lost to the jungle floor";
   }
   cargo.update(dt, player, activePlatforms);
   if (input.consume("BracketRight")) inclinometer.switchNode(1);
@@ -121,6 +160,18 @@ function render() {
     ctx.font = "800 52px system-ui";
     ctx.textAlign = "center";
     ctx.fillText("PAUSED", 640, 360);
+  }
+  if (failed) {
+    ctx.fillStyle = "rgba(28, 8, 8, .82)";
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#ffe0dc";
+    ctx.font = "800 52px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("MISSION FAILED", 640, 330);
+    ctx.font = "600 20px system-ui";
+    ctx.fillText(gameOverReason, 640, 370);
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("Press R to restart", 640, 410);
   }
   inclinometer.render(ctx, cargo);
   ctx.fillStyle = "rgba(17, 63, 42, .92)";
