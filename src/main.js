@@ -1,10 +1,12 @@
 import { Renderer } from "./renderer.js";
 import { Input } from "./input.js";
 import { GameState } from "./state.js";
+import { JungleEnvironment } from "./environment.js";
 
 const canvas = document.querySelector("#game");
 const renderer = new Renderer(canvas);
 const input = new Input();
+const environment = new JungleEnvironment();
 let previousTime = performance.now();
 
 function resize() {
@@ -13,13 +15,13 @@ function resize() {
 
 function update(dt) {
   GameState.time += dt;
+  environment.update(dt);
 }
 
 function render() {
   renderer.clear();
   const ctx = renderer.context;
-  ctx.fillStyle = "#10261b";
-  ctx.fillRect(0, 0, renderer.width, renderer.height);
+  environment.render(ctx);
   ctx.fillStyle = "#dfffc8";
   ctx.font = "700 48px system-ui";
   ctx.textAlign = "center";
