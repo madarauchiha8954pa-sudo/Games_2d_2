@@ -13,6 +13,7 @@ import { ParticleSystem } from "./effects.js";
 import { Menu } from "./menu.js";
 import { Hud } from "./hud.js";
 import { AudioSystem } from "./audio.js";
+import { Checkpoints } from "./checkpoints.js";
 import { UnstableTiles } from "./unstableTiles.js";
 import { Predator } from "./predator.js";
 
@@ -36,6 +37,7 @@ const particles = new ParticleSystem();
 const menu = new Menu();
 const hud = new Hud();
 const audio = new AudioSystem();
+const checkpoints = new Checkpoints();
 const predators = [
   new Predator(520, 408),
   new Predator(990, 268),
@@ -65,6 +67,7 @@ function update(dt) {
         ...(selected === 2 ? level2Platforms : buildSwitchbackTerrain())
       );
       levelDestination = levels[selected].destination;
+      checkpoints.reset(selected);
       if (selected === 2) {
         unstableTiles.reset([
           { x: 250, y: 520, width: 80, height: 14 },
@@ -88,8 +91,9 @@ function update(dt) {
     levelComplete = false;
     failed = false;
     gameOverReason = "";
-    player.position.x = levels[GameState.level].start.x;
-    player.position.y = levels[GameState.level].start.y;
+    const spawn = checkpoints.spawn();
+    player.position.x = spawn.x;
+    player.position.y = spawn.y;
     player.velocity.x = 0;
     player.velocity.y = 0;
     cargo.position.x = levels[GameState.level].cargo.x;
@@ -118,6 +122,7 @@ function update(dt) {
     ? foundations.concat(unstableTiles.getCollisionPlatforms())
     : foundations;
   player.update(dt, input, activePlatforms);
+  checkpoints.update(player);
   player.down = input.down("KeyE");
   player.carryPressed = input.consume("KeyE");
   if (GameState.level === 2) {
@@ -174,6 +179,7 @@ function render() {
   }
   environment.render(ctx);
   foundations.forEach((platform) => renderPlatform(ctx, platform));
+  checkpoints.render(ctx);
   if (GameState.level === 2) unstableTiles.render(ctx);
   if (GameState.level === 2) predators.forEach((predator) => predator.render(ctx, GameState.time));
   player.render(ctx);
