@@ -434,7 +434,7 @@
     context.textAlign = "center";
     context.fillStyle = "#efffdc";
     context.font = "800 64px system-ui";
-    context.fillText("CHROMATIC JUNGLE", WIDTH / 2, 170);
+    context.fillText("CHAMELEON INCLINOMETER", WIDTH / 2, 170);
     context.font = "600 18px system-ui";
     context.fillStyle = "#91ddb1";
     context.fillText("PIGMENT-SHIFT SWITCHBACK TRIAL", WIDTH / 2, 205);

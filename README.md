@@ -1,6 +1,6 @@
-# Chromatic Jungle
+# Chameleon Inclinometer
 
-Chromatic Jungle is a 2D HTML5 Canvas puzzle-survival platformer. Move through a colourful jungle, transport cargo across switchbacks, adjust pigment-shift inclinometer nodes, avoid unstable tiles, and evade camouflage predators.
+Chameleon Inclinometer is a 2D HTML5 Canvas puzzle-survival platformer. Move through a colourful jungle, transport cargo across switchbacks, adjust pigment-shift inclinometer nodes, avoid unstable tiles, and evade camouflage predators.
 
 ## Features
 

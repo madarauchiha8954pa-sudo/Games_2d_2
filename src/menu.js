@@ -10,7 +10,7 @@ export class Menu {
     ctx.textAlign = "center";
     ctx.fillStyle = "#efffdc";
     ctx.font = "800 64px system-ui";
-    ctx.fillText("CHROMATIC JUNGLE", 640, 170);
+    ctx.fillText("CHAMELEON INCLINOMETER", 640, 170);
     ctx.font = "600 18px system-ui";
     ctx.fillStyle = "#91ddb1";
     ctx.fillText("PIGMENT-SHIFT SWITCHBACK TRIAL", 640, 205);
